@@ -3,9 +3,7 @@ run_test ()
 	local stdout errors ret
 
 	initrd_create || return $?
-	echo -n "$@"
-	[ "$ENVIRON_DEFAULT" = "yes" ] && echo -n " #"
-	echo " $INITRD"
+	echo "$*${INITRD:+ # $INITRD}"
 
 	# stdout to {stdout}, stderr to $errors and stderr
 	exec {stdout}>&1
