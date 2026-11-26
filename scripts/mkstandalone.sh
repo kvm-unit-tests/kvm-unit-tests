@@ -67,11 +67,6 @@ generate_test ()
 		echo 'export FIRMWARE'
 	fi
 
-	if [ "$ENVIRON_DEFAULT" = "yes" ] && [ "$ERRATATXT" ]; then
-		temp_file ERRATATXT "$ERRATATXT"
-		echo 'export ERRATATXT'
-	fi
-
 	temp_file bin "$kernel"
 	# Don't want to expand $bin but print it as-is.
 	# shellcheck disable=SC2016
@@ -106,11 +101,6 @@ function mkstandalone()
 	chmod +x $standalone
 	echo Written $standalone.
 }
-
-if [ "$ENVIRON_DEFAULT" = "yes" ] && [ "$ERRATATXT" ] && [ ! -f "$ERRATATXT" ]; then
-	echo "$ERRATATXT not found. (ERRATATXT=$ERRATATXT)" >&2
-	exit 2
-fi
 
 trap 'rm -f $cfg' EXIT
 cfg=$(mktemp)

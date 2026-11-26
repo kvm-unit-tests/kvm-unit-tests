@@ -57,8 +57,6 @@ environ_default=yes
 u32_long=
 wa_divide=
 target=
-errata_force=0
-erratatxt="$srcdir/errata.txt"
 host_key_document=
 gen_se_header=
 enable_dump=no
@@ -102,8 +100,6 @@ usage() {
 	    --[enable|disable]-default-environ
 	                           enable or disable the generation of a default environ when
 	                           no environ is provided by the user (enabled by default)
-	    --erratatxt=FILE       specify a file to use instead of errata.txt. Use
-	                           '--erratatxt=' to ensure no file is used.
 	    --host-key-document=HOST_KEY_DOCUMENT
 	                           Specify the machine-specific host-key document for creating
 	                           a PVM image with 'genprotimg' (s390x only)
@@ -199,10 +195,6 @@ while [[ $optno -le $argc ]]; do
 	--disable-default-environ)
 	    environ_default=no
 	    ;;
-	--erratatxt)
-	    erratatxt=
-	    [ "$arg" ] && erratatxt=$(eval realpath "$arg")
-	    ;;
 	--host-key-document)
 	    host_key_document="$arg"
 	    ;;
@@ -263,11 +255,6 @@ fi
 
 if [ -n "$host_key_document" ] && [ ! -f "$host_key_document" ]; then
     echo "Host key document doesn't exist at the specified location."
-    exit 1
-fi
-
-if [ "$erratatxt" ] && [ ! -f "$erratatxt" ]; then
-    echo "erratatxt: $erratatxt does not exist or is not a regular file"
     exit 1
 fi
 
@@ -518,7 +505,6 @@ FIRMWARE=$firmware
 ENDIAN=$endian
 PRETTY_PRINT_STACKS=$pretty_print_stacks
 ENVIRON_DEFAULT=$environ_default
-ERRATATXT=$erratatxt
 U32_LONG_FMT=$u32_long
 WA_DIVIDE=$wa_divide
 GENPROTIMG=${GENPROTIMG-genprotimg}
@@ -547,7 +533,6 @@ if [ "$arch" = "arm" ] || [ "$arch" = "arm64" ]; then
 cat <<EOF >> lib/config.h
 
 #define CONFIG_UART_EARLY_BASE ${uart_early_addr}
-#define CONFIG_ERRATA_FORCE ${errata_force}
 
 EOF
 fi

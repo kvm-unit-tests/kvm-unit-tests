@@ -399,7 +399,6 @@ initrd_create ()
 		KVM_UNIT_TESTS_ENV=$(mktemp)
 		env_params
 		env_file
-		env_errata || return $?
 	fi
 
 	unset INITRD
@@ -467,80 +466,6 @@ env_file ()
 			eval export "$line"
 			grep "^$var=" <(env) >>$KVM_UNIT_TESTS_ENV
 		fi
-	done
-}
-
-env_errata ()
-{
-	local new_env
-
-	if [ "$ACCEL" = "tcg" ]; then
-		export "ERRATA_FORCE=y"
-	elif [ "$ERRATATXT" ] && [ ! -f "$ERRATATXT" ]; then
-		echo "$ERRATATXT not found. (ERRATATXT=$ERRATATXT)" >&2
-		return 2
-	elif [ "$ERRATATXT" ]; then
-		env_generate_errata
-	fi
-	new_env=$(sort <(env | grep '^ERRATA_') <(grep '^ERRATA_' $KVM_UNIT_TESTS_ENV) | uniq -u)
-	echo "$new_env" >>$KVM_UNIT_TESTS_ENV
-}
-
-env_generate_errata ()
-{
-	local line commit minver errata rest v p s x have
-
-	for line in $(grep -v '^#' "$ERRATATXT" | tr -d '[:blank:]' | cut -d: -f1,2); do
-		commit=${line%:*}
-		minver=${line#*:}
-
-		test -z "$commit" && continue
-		errata="ERRATA_$commit"
-		[ -n "${!errata}" ] && continue
-
-		IFS=. read -r v p rest <<<"$minver"
-		IFS=- read -r s x <<<"$rest"
-		s=${s%%[!0-9]*}
-		x=${x%%[!0-9]*}
-
-		if ! [[ $v =~ ^[0-9]+$ ]] || ! [[ $p =~ ^[0-9]+$ ]]; then
-			echo "Bad minimum kernel version in $ERRATATXT, $minver"
-			return 2
-		fi
-		! [[ $s =~ ^[0-9]+$ ]] && unset $s
-		! [[ $x =~ ^[0-9]+$ ]] && unset $x
-
-		if (( $KERNEL_VERSION > $v ||
-		      ($KERNEL_VERSION == $v && $KERNEL_PATCHLEVEL > $p) )); then
-			have=y
-		elif (( $KERNEL_VERSION == $v && $KERNEL_PATCHLEVEL == $p )); then
-			if [ "$KERNEL_SUBLEVEL" ] && [ "$s" ]; then
-				if (( $KERNEL_SUBLEVEL > $s )); then
-					have=y
-				elif (( $KERNEL_SUBLEVEL == $s )); then
-					if [ "$KERNEL_EXTRAVERSION" ] && [ "$x" ]; then
-						if (( $KERNEL_EXTRAVERSION >= $x )); then
-							have=y
-						else
-							have=n
-						fi
-					elif [ "$x" ] && (( $x != 0 )); then
-						have=n
-					else
-						have=y
-					fi
-				else
-					have=n
-				fi
-			elif [ "$s" ] && (( $s != 0 )); then
-				have=n
-			else
-				have=y
-			fi
-		else
-			have=n
-		fi
-		eval export "$errata=$have"
 	done
 }
 

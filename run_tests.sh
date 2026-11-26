@@ -20,8 +20,7 @@ Usage: $0 [-h] [-v] [-a] [-g group] [-j NUM-TASKS] [-t] [-l]
 
     -h, --help          Output this help text
     -v, --verbose       Enables verbose mode
-    -a, --all           Run all tests, including those flagged as 'nodefault'
-                        and those guarded by errata.
+    -a, --all           Run all tests, including those flagged as 'nodefault'.
     -g, --group         Only execute tests in the given group
     -j, --parallel      Execute tests in parallel
     -t, --tap13         Output test results in TAP format
@@ -63,7 +62,6 @@ while [ $# -gt 0 ]; do
     case "$1" in
         -a | --all)
             run_all_tests="yes"
-            export ERRATA_FORCE=y
             ;;
         -g | --group)
             shift
