@@ -395,61 +395,13 @@ initrd_create ()
 		[ -f "$KVM_UNIT_TESTS_ENV" ] && export KVM_UNIT_TESTS_ENV_OLD="$KVM_UNIT_TESTS_ENV"
 		export KVM_UNIT_TESTS_ENV
 		KVM_UNIT_TESTS_ENV=$(mktemp)
-		env_params
 		env_file
 	fi
 
 	unset INITRD
-	[ -f "$KVM_UNIT_TESTS_ENV" ] && INITRD="$(vmm_optname_initrd) $KVM_UNIT_TESTS_ENV"
+	[ -s "$KVM_UNIT_TESTS_ENV" ] && INITRD="$(vmm_optname_initrd) $KVM_UNIT_TESTS_ENV"
 
 	return 0
-}
-
-env_add_params ()
-{
-	local p
-
-	for p in "$@"; do
-		if eval test -v $p; then
-			eval export "$p"
-		else
-			eval export "$p="
-		fi
-		grep "^$p=" <(env) >>$KVM_UNIT_TESTS_ENV
-	done
-}
-
-env_params ()
-{
-	local qemu have_qemu
-	local _ rest
-
-	env_add_params TARGET
-
-	# kvmtool's versioning has been broken since it was split from the
-	# kernel source.
-	if [ "$(vmm_get_target)" = "qemu" ]; then
-		qemu=$(search_qemu_binary) && have_qemu=1
-		if [ "$have_qemu" ]; then
-			if [ -n "$ACCEL" ] || [ -n "$QEMU_ACCEL" ]; then
-				[ -n "$ACCEL" ] && QEMU_ACCEL=$ACCEL
-			fi
-			QEMU_VERSION_STRING="$($qemu -h | head -1)"
-			# Shellcheck does not see QEMU_MAJOR|MINOR|MICRO are used
-			# shellcheck disable=SC2034
-			IFS='[ .]' read -r _ _ _ QEMU_MAJOR QEMU_MINOR QEMU_MICRO rest <<<"$QEMU_VERSION_STRING"
-		fi
-		env_add_params QEMU_ACCEL QEMU_VERSION_STRING QEMU_MAJOR QEMU_MINOR QEMU_MICRO
-	fi
-
-	KERNEL_VERSION_STRING=$(uname -r)
-	IFS=. read -r KERNEL_VERSION KERNEL_PATCHLEVEL rest <<<"$KERNEL_VERSION_STRING"
-	IFS=- read -r KERNEL_SUBLEVEL KERNEL_EXTRAVERSION <<<"$rest"
-	KERNEL_SUBLEVEL=${KERNEL_SUBLEVEL%%[!0-9]*}
-	KERNEL_EXTRAVERSION=${KERNEL_EXTRAVERSION%%[!0-9]*}
-	! [[ $KERNEL_SUBLEVEL =~ ^[0-9]+$ ]] && unset $KERNEL_SUBLEVEL
-	! [[ $KERNEL_EXTRAVERSION =~ ^[0-9]+$ ]] && unset $KERNEL_EXTRAVERSION
-	env_add_params KERNEL_VERSION_STRING KERNEL_VERSION KERNEL_PATCHLEVEL KERNEL_SUBLEVEL KERNEL_EXTRAVERSION
 }
 
 env_file ()
