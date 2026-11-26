@@ -18,13 +18,35 @@ function for_each_unittest()
 	local timeout
 	local disabled_if
 	local rematch
+	local raw
+	local current
+	local value
 
 	# shellcheck disable=SC2155
 	local params_name=$(vmm_unittest_params_name)
 
 	exec {fd}<"$unittests"
 
-	while read -r -u $fd line; do
+	while IFS= read -r -u $fd raw; do
+		read -r line <<<"$raw"
+		# parse in the same order as the Python configparser: detect comments
+		# and blanks first, then continuation by indentation, then section
+		# headers, then individual keys.
+		case "$line" in
+		"" | \#*)
+			current=""
+			continue
+			;;
+		esac
+
+		case "$raw" in
+		[[:blank:]]*)
+			# Append continuation lines to the previous key, joined by a space.
+			[ -n "$current" ] && eval "$current=\"\$$current \$line\""
+			continue
+			;;
+		esac
+
 		if [[ "$line" =~ ^\[(.*)\]$ ]]; then
 			rematch=${BASH_REMATCH[1]}
 			if [ -n "${testname}" ]; then
@@ -46,45 +68,50 @@ function for_each_unittest()
 			accel=""
 			timeout=""
 			disabled_if=""
-		elif [[ $line =~ ^file\ *=\ *(.*)$ ]]; then
-			kernel=$TEST_DIR/${BASH_REMATCH[1]}
-		elif [[ $line =~ ^smp\ *=\ *(.*)$ ]]; then
-			smp="$(vmm_optname_nr_cpus) ${BASH_REMATCH[1]}"
-		elif [[ $line =~ ^test_args\ *=\ *(.*)$ ]]; then
-			test_args="$(vmm_optname_args) ${BASH_REMATCH[1]}"
-		elif [[ $line =~ ^($params_name)\ *=\ *'"""'(.*)$ ]]; then
-			opts="$(vmm_default_opts) ${BASH_REMATCH[2]}$'\n'"
-			while read -r -u $fd; do
-				#escape backslash newline, but not double backslash
-				if [[ $opts =~ [^\\]*(\\*)$'\n'$ ]]; then
-					if (( ${#BASH_REMATCH[1]} % 2 == 1 )); then
-						opts=${opts%\\$'\n'}
-					fi
-				fi
-				if [[ "$REPLY" =~ ^(.*)'"""'[:blank:]*$ ]]; then
-					opts+=${BASH_REMATCH[1]}
-					break
-				else
-					opts+=$REPLY$'\n'
-				fi
-			done
-		elif [[ $line =~ ^($params_name)\ *=\ *(.*)$ ]]; then
-			opts="$(vmm_default_opts) ${BASH_REMATCH[2]}"
-		elif [[ $line =~ ^groups\ *=\ *(.*)$ ]]; then
-			groups=${BASH_REMATCH[1]}
-		elif [[ $line =~ ^arch\ *=\ *(.*)$ ]]; then
-			arch=${BASH_REMATCH[1]}
-		elif [[ $line =~ ^machine\ *=\ *(.*)$ ]]; then
-			machine=${BASH_REMATCH[1]}
-		elif [[ $line =~ ^check\ *=\ *(.*)$ ]]; then
-			check=${BASH_REMATCH[1]}
-		elif [[ $line =~ ^disabled_if\ *=\ *(.*)$ ]]; then
-			disabled_if=${BASH_REMATCH[1]}
-		elif [[ $line =~ ^accel\ *=\ *(.*)$ ]]; then
-			accel=${BASH_REMATCH[1]}
-		elif [[ $line =~ ^timeout\ *=\ *(.*)$ ]]; then
-			timeout=${BASH_REMATCH[1]}
+			continue
 		fi
+
+		# value *is* used below via eval
+		# shellcheck disable=SC2034
+		if [[ $line =~ ^file\ *=\ *(.*)$ ]]; then
+			current=kernel
+			value=$TEST_DIR/${BASH_REMATCH[1]}
+		elif [[ $line =~ ^smp\ *=\ *(.*)$ ]]; then
+			current=smp
+			value="$(vmm_optname_nr_cpus) ${BASH_REMATCH[1]}"
+		elif [[ $line =~ ^test_args\ *=\ *(.*)$ ]]; then
+			current=test_args
+			value="$(vmm_optname_args) ${BASH_REMATCH[1]}"
+		elif [[ $line =~ ^($params_name)\ *=\ *(.*)$ ]]; then
+			current=opts
+			value="$(vmm_default_opts) ${BASH_REMATCH[2]}"
+		elif [[ $line =~ ^groups\ *=\ *(.*)$ ]]; then
+			current=groups
+			value=${BASH_REMATCH[1]}
+		elif [[ $line =~ ^arch\ *=\ *(.*)$ ]]; then
+			current=arch
+			value=${BASH_REMATCH[1]}
+		elif [[ $line =~ ^machine\ *=\ *(.*)$ ]]; then
+			current=machine
+			value=${BASH_REMATCH[1]}
+		elif [[ $line =~ ^check\ *=\ *(.*)$ ]]; then
+			current=check
+			value=${BASH_REMATCH[1]}
+		elif [[ $line =~ ^disabled_if\ *=\ *(.*)$ ]]; then
+			current=disabled_if
+			value=${BASH_REMATCH[1]}
+		elif [[ $line =~ ^accel\ *=\ *(.*)$ ]]; then
+			current=accel
+			value=${BASH_REMATCH[1]}
+		elif [[ $line =~ ^timeout\ *=\ *(.*)$ ]]; then
+			current=timeout
+			value=${BASH_REMATCH[1]}
+		else
+			# ignore
+			current=""
+			continue
+		fi
+		[ -n "$current" ] && eval "$current=\$value"
 	done
 	if [ -n "${testname}" ]; then
 		$(arch_cmd) "$cmd" "$testname" "$groups" "$smp" "$kernel" "$test_args" "$opts" "$arch" "$machine" "$check" "$accel" "$timeout"
