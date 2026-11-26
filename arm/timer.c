@@ -7,7 +7,6 @@
  */
 #include <libcflat.h>
 #include <devicetree.h>
-#include <errata.h>
 #include <asm/timer.h>
 #include <asm/delay.h>
 #include <asm/processor.h>
@@ -360,9 +359,7 @@ static void test_init(void)
 	ptimer_info.read_ctl();
 	install_exception_handler(EL1H_SYNC, ESR_ELx_EC_UNKNOWN, NULL);
 
-	if (ptimer_unsupported && !ERRATA(7b6b46311a85)) {
-		report_skip("Skipping ptimer tests. Set ERRATA_7b6b46311a85=y to enable.");
-	} else if (ptimer_unsupported) {
+	if (ptimer_unsupported) {
 		report_fail("ptimer: read CNTP_CTL_EL0");
 		report_info("ptimer: skipping remaining tests");
 	}

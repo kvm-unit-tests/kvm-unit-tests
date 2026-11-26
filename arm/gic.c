@@ -13,7 +13,6 @@
  */
 #include <libcflat.h>
 #include <migrate.h>
-#include <errata.h>
 #include <asm/setup.h>
 #include <asm/processor.h>
 #include <asm/delay.h>
@@ -811,8 +810,6 @@ static void test_its_migration(void)
 	check_spurious();
 }
 
-#define ERRATA_UNMAPPED_COLLECTIONS "ERRATA_8c58be34494b"
-
 static void test_migrate_unmapped_collection(void)
 {
 	struct its_collection *col = NULL;
@@ -822,13 +819,6 @@ static void test_migrate_unmapped_collection(void)
 	u8 config;
 
 	if (its_setup1()) {
-		migrate_skip();
-		return;
-	}
-
-	if (!errata(ERRATA_UNMAPPED_COLLECTIONS)) {
-		report_skip("Skipping test, as this test hangs without the fix. "
-			    "Set %s=y to enable.", ERRATA_UNMAPPED_COLLECTIONS);
 		migrate_skip();
 		return;
 	}

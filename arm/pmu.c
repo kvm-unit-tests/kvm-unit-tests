@@ -14,7 +14,6 @@
  * for more details.
  */
 #include "libcflat.h"
-#include "errata.h"
 #include "asm/barrier.h"
 #include "asm/sysreg.h"
 #include "asm/processor.h"
@@ -1171,11 +1170,8 @@ static void pmccntr64_test(void)
 {
 #ifdef __arm__
 	if (pmu.version == ID_DFR0_PMU_V3) {
-		if (ERRATA(9e3f7a296940)) {
-			write_sysreg(0xdead, PMCCNTR64);
-			report(read_sysreg(PMCCNTR64) == 0xdead, "pmccntr64");
-		} else
-			report_skip("Skipping unsafe pmccntr64 test. Set ERRATA_9e3f7a296940=y to enable.");
+		write_sysreg(0xdead, PMCCNTR64);
+		report(read_sysreg(PMCCNTR64) == 0xdead, "pmccntr64");
 	}
 #endif
 }

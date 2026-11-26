@@ -1,6 +1,5 @@
 #include <libcflat.h>
 #include <migrate.h>
-#include <errata.h>
 #include <asm/setup.h>
 #include <asm/processor.h>
 #include <asm/delay.h>

@@ -7,7 +7,6 @@
  *
  * This work is licensed under the terms of the GNU LGPL, version 2.
  */
-#include <errata.h>
 #include <libcflat.h>
 
 #include <asm/delay.h>
@@ -250,14 +249,10 @@ int main(void)
 	report(psci_affinity_info_on(), "affinity-info-on");
 	report(psci_affinity_info_off(), "affinity-info-off");
 
-	if (ERRATA(6c7a5dce22b3))
-		report(psci_cpu_on_test(), "cpu-on");
-	else
-		report_skip("Skipping unsafe cpu-on test. Set ERRATA_6c7a5dce22b3=y to enable.");
-
+	report(psci_cpu_on_test(), "cpu-on");
 	assert(!cpu_idle(0));
 
-	if (!ERRATA(6c7a5dce22b3) || cpumask_weight(&cpu_idle_mask) == nr_cpus - 1)
+	if (cpumask_weight(&cpu_idle_mask) == nr_cpus - 1)
 		report(psci_cpu_off_test(), "cpu-off");
 	else
 		report_skip("Skipping cpu-off test because the cpu-on test failed");
