@@ -1,3 +1,5 @@
+ENVIRON_DEFAULT=yes
+
 run_test ()
 {
 	local stdout errors ret

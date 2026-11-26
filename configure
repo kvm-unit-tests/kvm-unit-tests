@@ -53,7 +53,6 @@ host=$arch
 cross_prefix=
 endian=""
 pretty_print_stacks=yes
-environ_default=yes
 u32_long=
 wa_divide=
 target=
@@ -97,9 +96,6 @@ usage() {
 	    --endian=ENDIAN        endianness to compile for (little or big, ppc64 only)
 	    --[enable|disable]-pretty-print-stacks
 	                           enable or disable pretty stack printing (enabled by default)
-	    --[enable|disable]-default-environ
-	                           enable or disable the generation of a default environ when
-	                           no environ is provided by the user (enabled by default)
 	    --host-key-document=HOST_KEY_DOCUMENT
 	                           Specify the machine-specific host-key document for creating
 	                           a PVM image with 'genprotimg' (s390x only)
@@ -189,12 +185,6 @@ while [[ $optno -le $argc ]]; do
 	--disable-pretty-print-stacks)
 	    pretty_print_stacks=no
 	    ;;
-	--enable-default-environ)
-	    environ_default=yes
-	    ;;
-	--disable-default-environ)
-	    environ_default=no
-	    ;;
 	--host-key-document)
 	    host_key_document="$arg"
 	    ;;
@@ -233,6 +223,9 @@ while [[ $optno -le $argc ]]; do
 	    ;;
 	--disable-werror)
 	    werror=
+	    ;;
+	--enable-default-environ |--disable-default-environ)
+	    echo "$opt has no effect" >&2
 	    ;;
 	--help)
 	    usage
@@ -504,7 +497,6 @@ TEST_SUBDIR=$testsubdir
 FIRMWARE=$firmware
 ENDIAN=$endian
 PRETTY_PRINT_STACKS=$pretty_print_stacks
-ENVIRON_DEFAULT=$environ_default
 U32_LONG_FMT=$u32_long
 WA_DIVIDE=$wa_divide
 GENPROTIMG=${GENPROTIMG-genprotimg}
