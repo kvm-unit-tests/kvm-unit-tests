@@ -15,34 +15,34 @@ set_qemu_accelerator || exit $?
 qemu=$(search_qemu_binary) ||
 	exit $?
 
-if ! ${qemu} -device '?' 2>&1 | grep -F -e \"testdev\" -e \"pc-testdev\" > /dev/null;
+if
+	! ${qemu} -device '?' 2>&1 | grep -F \"pc-testdev\" > /dev/null;
 then
-    echo "No Qemu test device support found"
-    exit 2
+	echo "pc-testdev device not found"
+	exit 2
 fi
 
 if
-	${qemu} -device '?' 2>&1 | grep -F "pci-testdev" > /dev/null;
+	! ${qemu} -device '?' 2>&1 | grep -F \"isa-debug-exit\" > /dev/null;
 then
-	pci_testdev="-device pci-testdev"
-else
-	pci_testdev=""
+	echo "isa-debug-exit device not found"
+	exit 2
 fi
 
+testdev="-device pc-testdev -device isa-debug-exit,iobase=0xf4,iosize=0x4"
 if
-	${qemu} -device '?' 2>&1 | grep -F "pc-testdev" > /dev/null;
+	${qemu} -device '?' 2>&1 | grep -F \"pci-testdev\" > /dev/null;
 then
-	pc_testdev="-device pc-testdev -device isa-debug-exit,iobase=0xf4,iosize=0x4"
-else
-	pc_testdev="-device testdev,chardev=testlog -chardev file,id=testlog,path=msr.out"
+	testdev+=" -device pci-testdev"
 fi
+
 
 # Discard lost ticks from the Programmable Interval Timer (PIT, a.k.a 8254), as
 # enabling KVM's re-injection mode inhibits (x2)AVIC, i.e. prevents validating
 # (x2)AVIC.  Note, the realmode test relies on the PIT, but not re-injection.
 pit="-global kvm-pit.lost_tick_policy=discard"
 
-command="${qemu} --no-reboot -nodefaults $pit $pc_testdev -display none -serial stdio $pci_testdev"
+command="${qemu} --no-reboot -nodefaults $pit $testdev -display none -serial stdio"
 command+=" -accel $ACCEL$ACCEL_PROPS"
 if [ "${CONFIG_EFI}" != y ]; then
 	command+=" -kernel"
