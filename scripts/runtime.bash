@@ -82,7 +82,7 @@ function run()
     local check="${CHECK:-$9}"
     local accel="${10}"
     local timeout="${TIMEOUT:-${11:-90s}}" # TIMEOUT env var overrides unittests.cfg
-    local disabled_if="${12}"
+    local test_target="${12}"
 
     if [ "${CONFIG_EFI}" == "y" ]; then
         kernel=${kernel/%.flat/.efi}
@@ -130,9 +130,9 @@ function run()
         accel="$ACCEL"
     fi
 
-    if [[ "$disabled_if" ]] && (eval $disabled_if); then
-        print_result "SKIP" $testname "" "disabled because: $disabled_if"
-	return 2
+    if [ -n "$test_target" ] && ! find_word "$(vmm_get_target)" "$test_target"; then
+        print_result "SKIP" $testname "" "$test_target only, but TARGET=$(vmm_get_target)"
+        return 2
     fi
 
     # check a file for a particular value before running a test

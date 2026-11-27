@@ -16,7 +16,7 @@ function for_each_unittest()
 	local check
 	local accel
 	local timeout
-	local disabled_if
+	local test_target
 	local rematch
 	local raw
 	local current
@@ -50,7 +50,7 @@ function for_each_unittest()
 		if [[ "$line" =~ ^\[(.*)\]$ ]]; then
 			rematch=${BASH_REMATCH[1]}
 			if [ -n "${testname}" ]; then
-				$(arch_cmd) "$cmd" "$testname" "$groups" "$smp" "$kernel" "$test_args" "$opts" "$arch" "$machine" "$check" "$accel" "$timeout" "$disabled_if"
+				$(arch_cmd) "$cmd" "$testname" "$groups" "$smp" "$kernel" "$test_args" "$opts" "$arch" "$machine" "$check" "$accel" "$timeout" "$test_target"
 			fi
 			testname=$rematch
 			smp="$(vmm_optname_nr_cpus) 1"
@@ -67,7 +67,7 @@ function for_each_unittest()
 			check=""
 			accel=""
 			timeout=""
-			disabled_if=""
+			test_target=""
 			continue
 		fi
 
@@ -97,8 +97,8 @@ function for_each_unittest()
 		elif [[ $line =~ ^check\ *=\ *(.*)$ ]]; then
 			current=check
 			value=${BASH_REMATCH[1]}
-		elif [[ $line =~ ^disabled_if\ *=\ *(.*)$ ]]; then
-			current=disabled_if
+		elif [[ $line =~ ^target\ *=\ *(.*)$ ]]; then
+			current=test_target
 			value=${BASH_REMATCH[1]}
 		elif [[ $line =~ ^accel\ *=\ *(.*)$ ]]; then
 			current=accel
@@ -114,7 +114,7 @@ function for_each_unittest()
 		[ -n "$current" ] && eval "$current=\$value"
 	done
 	if [ -n "${testname}" ]; then
-		$(arch_cmd) "$cmd" "$testname" "$groups" "$smp" "$kernel" "$test_args" "$opts" "$arch" "$machine" "$check" "$accel" "$timeout"
+		$(arch_cmd) "$cmd" "$testname" "$groups" "$smp" "$kernel" "$test_args" "$opts" "$arch" "$machine" "$check" "$accel" "$timeout" "$test_target"
 	fi
 	exec {fd}<&-
 }
