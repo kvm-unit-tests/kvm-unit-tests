@@ -142,6 +142,7 @@ start_secondary:
 	subi	r31, r31, 0b - start	/* QEMU's kernel load address */
 
 	ld	r2, (p_toc - start)(r31)
+	add	r2, r2, r31
 
 	LOAD_REG_ADDR(r9, cpus)
 	li	r8,0
@@ -169,14 +170,14 @@ start_secondary:
 	b	halt
 
 .align 3
-p_stack:	.llong  stackptr
-p_toc:		.llong  tocptr
-p_dyn:		.llong  dynamic_start
+p_stack:	.llong  stackptr - start
+p_toc:		.llong  tocptr - start
+p_dyn:		.llong  dynamic_start - start
 
 .text
 start_text:
 .align 3
-p_toc_text:	.llong	tocptr
+p_toc_text:	.llong	tocptr - start_text
 
 .align 3
 .globl hcall
@@ -253,6 +254,7 @@ call_handler:
 0:	mflr	r31
 	subi	r31, r31, 0b - start_text
 	ld	r2, (p_toc_text - start_text)(r31)
+	add	r2, r2, r31
 
 	/* call generic handler */
 
