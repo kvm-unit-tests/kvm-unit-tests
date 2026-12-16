@@ -86,8 +86,8 @@ int main(int ac, char **av)
 	icebp_eip = 0;
 	asm volatile(".byte 0xf1; after_icebp:");
 	report(icebp_eip == (u32)&after_icebp,
-	       "ICEBP via #DB task gate: saved EIP %#x, expected %#x",
-	       icebp_eip, (u32)&after_icebp);
+	       "ICEBP via #DB task gate: saved EIP %#" PRIx32
+	       ", expected %#" PRIx32, icebp_eip, (u32)&after_icebp);
 
 	return 0;
 }
