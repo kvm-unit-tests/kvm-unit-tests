@@ -122,12 +122,25 @@ void io_init(void)
 void sbi_puts(const char *s);
 void sbi_puts(const char *s)
 {
-	phys_addr_t addr = virt_to_phys((void *)s);
-	unsigned long hi = upper_32_bits(addr);
-	unsigned long lo = lower_32_bits(addr);
+	struct sbiret ret;
+	long rem = strlen(s);
 
 	spin_lock(&uart_lock);
-	sbi_ecall(SBI_EXT_DBCN, SBI_EXT_DBCN_CONSOLE_WRITE, strlen(s), lo, hi, 0, 0, 0);
+	while (rem > 0) {
+		phys_addr_t addr = virt_to_phys((void *)s);
+		unsigned long hi, lo;
+		unsigned long len = MIN(rem, PAGE_SIZE - offset_in_page(s));
+
+		split_phys_addr(addr, &hi, &lo);
+
+		ret = sbi_ecall(SBI_EXT_DBCN, SBI_EXT_DBCN_CONSOLE_WRITE,
+				len, lo, hi, 0, 0, 0);
+		if (ret.error || ret.value > len)
+			break;
+
+		rem -= ret.value;
+		s += ret.value;
+	}
 	spin_unlock(&uart_lock);
 }
 
