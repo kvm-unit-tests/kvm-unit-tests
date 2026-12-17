@@ -250,3 +250,11 @@ long sbi_probe(int ext)
 
 	return ret.value;
 }
+
+void split_phys_addr(phys_addr_t paddr, unsigned long *hi, unsigned long *lo)
+{
+	*lo = (unsigned long)paddr;
+	*hi = 0;
+	if (__riscv_xlen == 32)
+		*hi = (unsigned long)(paddr >> 32);
+}

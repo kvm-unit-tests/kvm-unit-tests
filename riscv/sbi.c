@@ -105,14 +105,6 @@ static int rand_online_cpu(prng_state *ps)
 	return cpu;
 }
 
-void split_phys_addr(phys_addr_t paddr, unsigned long *hi, unsigned long *lo)
-{
-	*lo = (unsigned long)paddr;
-	*hi = 0;
-	if (__riscv_xlen == 32)
-		*hi = (unsigned long)(paddr >> 32);
-}
-
 static bool check_addr(phys_addr_t start, phys_addr_t size)
 {
 	struct mem_region *r = memregions_find(start);
