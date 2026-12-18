@@ -308,5 +308,7 @@ struct sbiret sbi_fwft_set(uint32_t feature, unsigned long value, unsigned long 
 struct sbiret sbi_fwft_get_raw(unsigned long feature);
 struct sbiret sbi_fwft_get(uint32_t feature);
 
+void split_phys_addr(phys_addr_t paddr, unsigned long *hi, unsigned long *lo);
+
 #endif /* !__ASSEMBLER__ */
 #endif /* _ASMRISCV_SBI_H_ */
